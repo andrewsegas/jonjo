@@ -19,7 +19,7 @@ import {
   ScreenSharePresets,
   Track,
 } from 'livekit-client';
-import { playSound, preloadSounds } from './sounds';
+import { areSoundsEnabled, playSound, preloadSounds, setSoundsEnabled } from './sounds';
 
 type Channel = { id: string; name: string; participants: number; maxParticipants: number };
 type Server = { id: string; name: string; participants: number; protected: boolean };
@@ -267,6 +267,7 @@ function VoiceRoom({
     () => (allowedQualities.includes('sharp') ? 'sharp' : allowedQualities[0]) ?? 'economy',
   );
   const [shareAudio, setShareAudio] = useState(true);
+  const [soundsOn, setSoundsOn] = useState(areSoundsEnabled);
   const [showSettings, setShowSettings] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -364,6 +365,12 @@ function VoiceRoom({
     playSound('fun');
     try {
       await localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled, audioCaptureOptions);
+      // Todos entram mutados: só depois da primeira permissão o navegador revela
+      // os nomes dos microfones, então atualizamos a lista ao abrir o microfone.
+      if (!isMicrophoneEnabled) {
+        const allDevices = await navigator.mediaDevices.enumerateDevices();
+        setDevices(allDevices.filter((device) => device.kind === 'audioinput'));
+      }
     } catch (error) {
       setActionError(error instanceof Error ? `O Jonjo não conseguiu acordar seu microfone: ${error.message}` : 'O Jonjo não conseguiu acordar seu microfone.');
     }
@@ -562,7 +569,7 @@ function VoiceRoom({
                 className={`control-button control-button--ghost ${showSettings ? 'control-button--active' : ''}`}
                 type="button"
                 onClick={() => setShowSettings((value) => !value)}
-                aria-label="Ajustes de microfone e tela"
+                aria-label="Ajustes de microfone, tela e sons"
                 aria-expanded={showSettings}
                 title="Ajustes"
               >
@@ -601,6 +608,23 @@ function VoiceRoom({
                     {shareAudio
                       ? 'Na tela inteira, o áudio do sistema pode duplicar a call. Compartilhe uma aba, ou desligue o áudio.'
                       : 'Compartilhando sem áudio — nada de eco.'}
+                  </small>
+                  <div className="settings-divider" />
+                  <label className="audio-toggle" title="Entradas, compartilhamentos e cliques com trilha sonora do Jonjo">
+                    <input
+                      type="checkbox"
+                      checked={soundsOn}
+                      onChange={(event) => {
+                        setSoundsEnabled(event.target.checked);
+                        setSoundsOn(event.target.checked);
+                      }}
+                    />
+                    <span>Sons do Jonjo</span>
+                  </label>
+                  <small className="quality-note">
+                    {soundsOn
+                      ? 'Avisos de entrada, tela compartilhada e cliques. As vozes não são afetadas.'
+                      : 'O Jonjo ficou quieto só pra você. As vozes continuam normais.'}
                   </small>
                 </div>
               )}
@@ -1139,7 +1163,8 @@ export default function App() {
           token={session.token}
           serverUrl={session.serverUrl}
           connect
-          audio={audioCaptureOptions}
+          // Todo mundo entra com o microfone fechado e abre quando quiser.
+          audio={false}
           video={false}
           onError={(roomError) => setError(`O Jonjo tropeçou: ${roomError.message}`)}
           options={{ disconnectOnPageLeave: true }}

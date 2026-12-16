@@ -19,6 +19,34 @@ const SOUND_SRC: Record<SoundName, string> = {
 // clona o elemento, permitindo que dois sons se sobreponham sem se cortarem.
 const cache = new Map<SoundName, HTMLAudioElement>();
 
+// Preferência do usuário: os sons do Jonjo vêm ligados, mas quem quiser silêncio
+// desliga nos Ajustes da sala. Fica salvo no navegador entre visitas.
+const SOUNDS_STORAGE_KEY = 'jonjo:sounds';
+
+function readSoundsEnabled(): boolean {
+  try {
+    return localStorage.getItem(SOUNDS_STORAGE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+let soundsEnabled = readSoundsEnabled();
+
+export function areSoundsEnabled() {
+  return soundsEnabled;
+}
+
+export function setSoundsEnabled(enabled: boolean) {
+  soundsEnabled = enabled;
+  try {
+    if (enabled) localStorage.removeItem(SOUNDS_STORAGE_KEY);
+    else localStorage.setItem(SOUNDS_STORAGE_KEY, 'off');
+  } catch {
+    // Sem localStorage (modo privado restrito): vale só para esta aba.
+  }
+}
+
 function baseAudio(name: SoundName): HTMLAudioElement | null {
   if (typeof Audio === 'undefined') return null;
   let audio = cache.get(name);
@@ -35,6 +63,7 @@ export function preloadSounds() {
 }
 
 export function playSound(name: SoundName) {
+  if (!soundsEnabled) return;
   try {
     const base = baseAudio(name);
     if (!base) return;

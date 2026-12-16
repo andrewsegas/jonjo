@@ -168,6 +168,7 @@ form input:focus { border-color: rgba(155,240,11,.65); box-shadow: 0 0 0 4px rgb
 .audio-toggle input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
 .audio-toggle input:disabled { cursor: not-allowed; }
 .quality-note { display: block; margin-top: 4px; color: #777a85; font-size: 9px; }
+.settings-divider { height: 1px; background: var(--border); }
 .admin-card { width: min(560px, 100%); }
 .admin-list { margin: 4px 0 22px; display: flex; flex-direction: column; gap: 8px; }
 .admin-row { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; }
